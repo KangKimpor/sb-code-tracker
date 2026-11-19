@@ -287,7 +287,7 @@ const styles = `
     container-type: inline-size; aspect-ratio: 1366 / 340;
     display: flex; align-items: center; justify-content: center;
     background: #ffffff;
-    border-radius: 999px; box-shadow: var(--sh);
+    border-radius: 999px; box-shadow: var(--sh), 0 3px 0 rgba(60,60,67,0.12);
   }
   .hero-details {
     background: var(--surface); border-radius: var(--r-lg);
@@ -408,11 +408,23 @@ const styles = `
     transition: background 0.12s, color 0.12s, transform 0.12s; white-space: nowrap;
     position: relative;
   }
-  .seg.active { background: var(--blue-dark); color: #fff; box-shadow: 0 1px 5px rgba(0,122,255,0.35); }
+  /* Active tab: a raised blue key. The depth is an INSET lip, never an outer shadow, so the
+     tab fills the track exactly and the gap above and below it is the track's own padding,
+     equal on both sides. The selector is this specific because the later .seg-ctrl button.active
+     rule (white pill, used by the modal controls) would otherwise win. */
+  .seg-ctrl button.seg.active {
+    color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,0.22);
+    background: linear-gradient(180deg, #2f8fff 0%, var(--blue-dark) 100%);
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.5), inset 0 -2px 0 #0b4ea6;
+  }
+  /* Same total height as before (7px + 7px). One pixel moves from top to bottom on every tab so
+     the label sits in the middle of the lit face, and inactive labels line up with it. */
+  .seg-ctrl button.seg { padding: 6px 4px 8px; }
+  @media (max-width: 420px) { .seg-ctrl button.seg { padding: 6px 2px 8px; } }
   @media (hover: hover) { .seg:not(.active):hover { color: var(--text); } }
   .seg:active { transform: scale(0.97); }
   .seg:not(.active):active { background: var(--track-press); }
-  .seg.active:active { background: var(--blue-press); }
+  .seg-ctrl button.seg.active:active { background: var(--blue-dark); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), inset 0 -1px 0 #0b4ea6; }
   /* Hairline between two inactive segments */
   .seg:not(.active) + .seg:not(.active)::before {
     content: ""; position: absolute; left: -2px; top: 24%; bottom: 24%;
@@ -451,7 +463,7 @@ const styles = `
     display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     background: var(--surface); border: 1px solid var(--border);
     border-radius: 18px; padding: 16px 18px;
-    box-shadow: var(--sh-sm);
+    box-shadow: var(--sh-sm), 0 2px 0 rgba(60,60,67,0.08);
     transition: box-shadow 0.18s;
     animation: rowIn 0.28s var(--ease-out) both;
   }
@@ -459,13 +471,14 @@ const styles = `
     from { opacity: 0; transform: translateY(5px); }
     to   { opacity: 1; transform: translateY(0); }
   }
-  @media (hover: hover) { .t-row:hover { box-shadow: var(--sh); } }
+  @media (hover: hover) { .t-row:hover { box-shadow: var(--sh), 0 2px 0 rgba(60,60,67,0.08); } }
   .t-row.is-taken { box-shadow: none; background: var(--taken-row); }
   /* Pending Take: a solid grey state instead of a fade, so the tap still reads as
      registered while the write is in flight. */
   .t-row.is-optimistic { background: var(--taken-row); pointer-events: none; transition: background 0.22s var(--ease-out); }
   /* Solid grey in place of fading the row: the pending Take button is a disabled control. */
-  .t-row.is-optimistic .btn-take { background: var(--disabled-bg); color: var(--disabled-text); box-shadow: none; }
+  .t-row.is-optimistic .btn-take { background: var(--disabled-bg); color: var(--disabled-text); box-shadow: none; text-shadow: none; }
+  .t-row.is-optimistic .btn-take::before { display: none; }
   .t-row.is-optimistic .t-code { color: var(--text-4); }
 
   .t-code, .t-code-masked {
@@ -504,15 +517,28 @@ const styles = `
   .bdg.exp .bdg-dot { background: var(--text-4); }
 
   /* Row action buttons */
+  /* 3D key. The depth is a hard shadow under the face rather than an extra element, so the
+     button keeps its original width and height. Pressing drops the face onto its base. */
   .btn-take {
-    background: var(--blue-dark); color: #fff; border: none;
+    background: linear-gradient(180deg, #2f8fff 0%, var(--blue-dark) 100%); color: #fff; border: none;
     border-radius: 12px; font-family: var(--font);
     font-size: 15px; font-weight: 600; padding: 11px 26px;
-    cursor: pointer; transition: background 0.12s, transform 0.12s, box-shadow 0.12s;
-    box-shadow: 0 1px 4px rgba(0,122,255,0.32);
+    text-shadow: 0 1px 1px rgba(0,0,0,0.22);
+    cursor: pointer; transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.5), inset 0 -2px 0 rgba(0,0,0,0.08),
+                0 4px 0 #0b4ea6, 0 10px 14px -6px rgba(0,122,255,0.5);
   }
-  @media (hover: hover) { .btn-take:hover { background: var(--blue-hover); box-shadow: 0 3px 12px rgba(0,122,255,0.36); } }
-  .btn-take:active { transform: scale(0.97); background: var(--blue-press); }
+  .btn-take::before {
+    content: ""; position: absolute; left: 6%; right: 6%; top: 2px; height: 44%;
+    border-radius: inherit; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,0.34), rgba(255,255,255,0));
+  }
+  @media (hover: hover) { .btn-take:hover { filter: brightness(1.05) saturate(1.05); } }
+  .btn-take:active {
+    transform: translateY(4px);
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.4), inset 0 -1px 0 rgba(0,0,0,0.08),
+                0 0 0 #0b4ea6, 0 2px 4px -2px rgba(0,122,255,0.5);
+  }
 
   .btn-release {
     background: none; border: 1px solid var(--border-mid);
@@ -630,8 +656,9 @@ const styles = `
 
   /* Code display in take modal */
   .code-chip {
-    background: var(--green);
+    background: linear-gradient(180deg, #46d96b 0%, var(--green) 100%);
     border: 1.5px solid var(--green);
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.5), 0 3px 0 #1f9a43;
     border-radius: var(--r-lg);
     padding: 18px 16px;
     text-align: center;
@@ -767,62 +794,65 @@ const styles = `
     box-shadow: none; cursor: not-allowed;
   }
 
-  /* ─── LIQUID GLASS BUTTON ─── */
-  /* A rounded button of green glass, used by the Take modal's "Confirm & Reveal". Layers, bottom
-     to top: a pale mint body, a radial glow in the app green that thins out toward both
-     ends, a soft light across the top, and a lighter green rim that only shows along the
-     top and bottom (the inset crescents taper to nothing at the ends), all inside a white
-     outer ring. Opt in with "btn-pri btn-glass". Do not also add .green: its hover and
-     active rules repaint the background and would flatten the glass. */
-  .btn-pri.btn-glass {
-    --glass-rim: color-mix(in srgb, var(--green) 72%, #fff);
-    --glass-lift: 0 5px 14px -5px color-mix(in srgb, var(--green) 70%, transparent);
-    border: none; border-radius: var(--r-sm);
-    text-wrap: balance;
-    letter-spacing: -0.2px;
-    color: #fff;
-    text-shadow: 0 1px 2px rgba(10,84,36,0.55), 0 0 10px rgba(10,84,36,0.22);
-    background: var(--green);   /* fallback where color-mix is unsupported */
-    background:
-      linear-gradient(180deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.12) 48%, rgba(255,255,255,0) 100%),
-      radial-gradient(ellipse 64% 150% at 50% 50%,
-        var(--green) 0%,
-        color-mix(in srgb, var(--green) 84%, transparent) 36%,
-        color-mix(in srgb, var(--green) 40%, transparent) 72%,
-        color-mix(in srgb, var(--green) 6%, transparent) 100%),
-      linear-gradient(180deg, #fff, var(--green-light));
-    box-shadow:
-      inset 0 2px 0 -0.5px var(--glass-rim),
-      inset 0 -2px 0 -0.5px var(--glass-rim),
-      inset 0 0 0 3px rgba(255,255,255,0.32),
-      inset 0 1px 8px rgba(255,255,255,0.7),
-      inset 0 -6px 10px -4px rgba(255,255,255,0.45),
-      0 0 0 1px color-mix(in srgb, var(--green) 14%, transparent),
-      var(--glass-lift);
-    transition: transform 0.4s var(--ease-spring), box-shadow 0.25s ease, filter 0.25s ease;
+  /* ─── 3D BUTTONS (Take modal and code reveal) ─── */
+  /* Same idea as .btn-take: depth is a hard shadow under the face, so sizes are unchanged.
+     Opt in with "btn-sec btn-3d" (neutral) or "btn-pri btn-3d-green". These sit inside
+     .m-actions so they out-rank the .reveal-btn rules defined further down the sheet. */
+  .m-actions .btn-sec.btn-3d {
+    background: linear-gradient(180deg, #ffffff 0%, #ececf0 100%);
+    border: none; color: var(--text-2);
+    box-shadow: inset 0 1.5px 0 #ffffff, 0 3px 0 #c3c3cb;
+    transition: transform 0.1s, box-shadow 0.1s, filter 0.15s, background 0.12s;
   }
-  @media (hover: hover) {
-    .btn-pri.btn-glass:hover:not(:disabled) {
-      --glass-lift: 0 7px 18px -5px color-mix(in srgb, var(--green) 80%, transparent);
-      filter: saturate(1.08) brightness(1.03);
-    }
+  @media (hover: hover) { .m-actions .btn-sec.btn-3d:hover { filter: brightness(1.03); color: var(--text); } }
+  .m-actions .btn-sec.btn-3d:active {
+    transform: translateY(3px); color: var(--text-2);
+    background: linear-gradient(180deg, #ffffff 0%, #ececf0 100%);
+    box-shadow: inset 0 1px 0 #ffffff, 0 0 0 #c3c3cb;
   }
-  .btn-pri.btn-glass:active:not(:disabled) { transform: scale(0.96); filter: saturate(1.2); }
+  .m-actions .btn-sec.btn-3d.copied {
+    background: linear-gradient(180deg, #e7f8eb 0%, #d2f3da 100%); color: var(--green-dark);
+    box-shadow: inset 0 1.5px 0 #ffffff, 0 3px 0 #a9dfb7;
+  }
+  .m-actions .btn-sec.btn-3d.copied:active {
+    background: linear-gradient(180deg, #e7f8eb 0%, #d2f3da 100%);
+    box-shadow: inset 0 1px 0 #ffffff, 0 0 0 #a9dfb7;
+  }
+
+  .m-actions .btn-pri.btn-3d-green {
+    border: none; color: #fff;
+    text-shadow: 0 1px 2px rgba(10,84,36,0.5);
+    background: linear-gradient(180deg, #52de75 0%, #2fb855 100%);
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.55), inset 0 -2px 0 rgba(0,0,0,0.08),
+                0 4px 0 #1b7d38, 0 10px 16px -6px rgba(52,199,89,0.55);
+    transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+  }
+  .m-actions .btn-pri.btn-3d-green::before {
+    content: ""; position: absolute; left: 6%; right: 6%; top: 2px; height: 44%;
+    border-radius: inherit; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,0.34), rgba(255,255,255,0));
+  }
+  @media (hover: hover) { .m-actions .btn-pri.btn-3d-green:hover:not(:disabled) { filter: brightness(1.05) saturate(1.05); } }
+  .m-actions .btn-pri.btn-3d-green:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.4), inset 0 -1px 0 rgba(0,0,0,0.08),
+                0 0 0 #1b7d38, 0 2px 4px -2px rgba(52,199,89,0.55);
+  }
   /* Disabled stays what the rest of the app does: a flat grey fill, never a fade. */
-  .btn-pri.btn-glass:disabled {
+  .m-actions .btn-pri.btn-3d-green:disabled {
     background: var(--disabled-bg); color: var(--disabled-text);
-    text-shadow: none; box-shadow: none;
+    text-shadow: none; box-shadow: 0 4px 0 #d1d1d8; cursor: not-allowed;
   }
+  .m-actions .btn-pri.btn-3d-green:disabled::before { display: none; }
+
+  /* Reduced motion and high contrast: drop the movement and the gradients. */
   @media (prefers-reduced-motion: reduce) {
-    .btn-pri.btn-glass { transition: box-shadow 0.12s ease; }
+    .btn-take, .m-actions .btn-sec.btn-3d, .m-actions .btn-pri.btn-3d-green { transition: none; }
   }
-  /* High-contrast preference: drop the glass for the solid fill the app already uses
-     wherever white text sits on green (4.5:1 or better). */
   @media (prefers-contrast: more) {
-    .btn-pri.btn-glass:not(:disabled) {
-      background: var(--green-dark);
-      box-shadow: none; text-shadow: none;
-    }
+    .btn-take { background: var(--blue-dark); text-shadow: none; }
+    .btn-take::before, .m-actions .btn-pri.btn-3d-green::before { display: none; }
+    .m-actions .btn-pri.btn-3d-green:not(:disabled) { background: var(--green-dark); text-shadow: none; }
   }
 
   /* ─── CODE MANAGER: grouped iOS-style list ─── */
@@ -1167,14 +1197,14 @@ const styles = `
   }
   .reveal-code {
     width: 100%; margin: 16px 0 18px;
-    background: var(--green); color: #fff;
+    background: linear-gradient(180deg, #46d96b 0%, var(--green) 100%); color: #fff;
     border: none; border-radius: 22px;
     padding: 22px 18px; text-align: center;
     font-family: var(--font-mono); font-size: 33px; font-weight: 700;
     letter-spacing: 1px; word-break: break-all;
     /* Soft drop shadow rather than the earlier glow, which read as a halo and made the
        block look like it was floating off the card. */
-    box-shadow: 0 3px 10px rgba(52,199,89,0.24);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.5), 0 5px 0 #1f9a43, 0 12px 18px -8px rgba(52,199,89,0.5);
     /* The payoff moment of the whole flow, so it gets its own entrance on top of the
        modal's modalIn: the block pops in a beat after the modal settles rather than
        just riding along with it. animation-fill-mode both plus a short delay is enough
@@ -2610,12 +2640,12 @@ export default function App() {
                 <div className="reveal-sub">Assigned to <strong>{revealedCode.name}</strong>.</div>
                 <div className="m-actions">
                   <button
-                    className={`btn-sec reveal-btn btn-copy${copied ? " copied" : ""}`}
+                    className={`btn-sec btn-3d reveal-btn btn-copy${copied ? " copied" : ""}`}
                     onClick={() => copyRevealedCode(revealedCode.code)}
                   >
                     {copied ? "Copied ✓" : "Copy Code"}
                   </button>
-                  <button className="btn-pri green reveal-btn"
+                  <button className="btn-pri btn-3d-green reveal-btn"
                     onClick={() => { setTakeModal(null); setRevealedCode(null); setCopied(false); }}>
                     Done
                   </button>
@@ -2638,9 +2668,9 @@ export default function App() {
                   <div className="take-error">{takeError}</div>
                 )}
                 <div className="m-actions">
-                  <button className="btn-sec"
+                  <button className="btn-sec btn-3d"
                     onClick={() => { setTakeModal(null); setStaffName(""); setTakeError(""); }}>Cancel</button>
-                  <button className="btn-pri btn-glass" disabled={!staffName.trim()}
+                  <button className="btn-pri btn-3d-green" disabled={!staffName.trim()}
                     onClick={() => staffName.trim() && takeCode(takeModal.id, staffName.trim())}>
                     Claim
                   </button>
