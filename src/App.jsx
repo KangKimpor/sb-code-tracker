@@ -149,6 +149,7 @@ const styles = `
     --font-mono: ui-monospace, 'SF Mono', 'Fira Code', monospace;
     --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
     /* Opaque recessed fill for form controls sitting inside a .mgr-list group, so the
        Code Manager redesign never falls back to the translucent --surface-2/-3 grays.
        Scoped to .mgr-list rather than replacing --surface-2 globally, since --surface-2
@@ -799,24 +800,81 @@ const styles = `
      Opt in with "btn-sec btn-3d" (neutral) or "btn-pri btn-3d-green". These sit inside
      .m-actions so they out-rank the .reveal-btn rules defined further down the sheet. */
   .m-actions .btn-sec.btn-3d {
-    background: linear-gradient(180deg, #ffffff 0%, #ececf0 100%);
-    border: none; color: var(--text-2);
-    box-shadow: inset 0 1.5px 0 #ffffff, 0 3px 0 #c3c3cb;
-    transition: transform 0.1s, box-shadow 0.1s, filter 0.15s, background 0.12s;
+    background-color: #ededf2;
+    background-image: linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0) 58%);
+    border: none; color: var(--text);
+    box-shadow:
+      inset 0 0 0 1px rgba(60,60,67,0.11),
+      inset 0 1.5px 0 rgba(255,255,255,0.92),
+      inset 0 -1px 0 rgba(0,0,0,0.04),
+      0 4px 0 #c5c5ce,
+      0 7px 14px -5px rgba(0,0,0,0.09);
+    transition:
+      transform 140ms var(--ease-ui),
+      box-shadow 180ms var(--ease-ui),
+      background-color 200ms var(--ease-ui),
+      color 180ms var(--ease-ui);
   }
-  @media (hover: hover) { .m-actions .btn-sec.btn-3d:hover { filter: brightness(1.03); color: var(--text); } }
+  @media (hover: hover) and (pointer: fine) {
+    .m-actions .btn-sec.btn-3d:hover {
+      background-color: #f4f4f8;
+      color: var(--text);
+    }
+  }
   .m-actions .btn-sec.btn-3d:active {
-    transform: translateY(3px); color: var(--text-2);
-    background: linear-gradient(180deg, #ffffff 0%, #ececf0 100%);
-    box-shadow: inset 0 1px 0 #ffffff, 0 0 0 #c3c3cb;
+    transform: translateY(3px) scale(0.985);
+    color: var(--text);
+    background-color: #e6e6ec;
+    box-shadow:
+      inset 0 0 0 1px rgba(60,60,67,0.14),
+      inset 0 1px 0 rgba(255,255,255,0.75),
+      0 1px 0 #c5c5ce,
+      0 2px 4px -2px rgba(0,0,0,0.08);
+    transition-duration: 90ms;
+  }
+  .m-actions .btn-sec.btn-3d:focus-visible {
+    outline: none;
+    box-shadow:
+      inset 0 0 0 1px rgba(60,60,67,0.12),
+      inset 0 1.5px 0 rgba(255,255,255,0.92),
+      0 4px 0 #c5c5ce,
+      0 0 0 3.5px rgba(0,113,227,0.32);
   }
   .m-actions .btn-sec.btn-3d.copied {
-    background: linear-gradient(180deg, #e7f8eb 0%, #d2f3da 100%); color: var(--green-dark);
-    box-shadow: inset 0 1.5px 0 #ffffff, 0 3px 0 #a9dfb7;
+    background-color: #daf6e2;
+    background-image: linear-gradient(180deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0) 56%);
+    color: #166530;
+    box-shadow:
+      inset 0 0 0 1px rgba(22,101,48,0.16),
+      inset 0 1.5px 0 rgba(255,255,255,0.78),
+      inset 0 -1px 0 rgba(22,101,48,0.08),
+      0 4px 0 #8bd4a1,
+      0 8px 16px -6px rgba(28,138,62,0.24);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .m-actions .btn-sec.btn-3d.copied:hover {
+      background-color: #cff3d9;
+      color: #166530;
+    }
   }
   .m-actions .btn-sec.btn-3d.copied:active {
-    background: linear-gradient(180deg, #e7f8eb 0%, #d2f3da 100%);
-    box-shadow: inset 0 1px 0 #ffffff, 0 0 0 #a9dfb7;
+    transform: translateY(3px) scale(0.985);
+    color: #166530;
+    background-color: #ccefd6;
+    box-shadow:
+      inset 0 0 0 1px rgba(22,101,48,0.2),
+      inset 0 1px 0 rgba(255,255,255,0.6),
+      0 1px 0 #8bd4a1,
+      0 2px 4px -2px rgba(28,138,62,0.18);
+    transition-duration: 90ms;
+  }
+  .m-actions .btn-sec.btn-3d.copied:focus-visible {
+    outline: none;
+    box-shadow:
+      inset 0 0 0 1px rgba(22,101,48,0.2),
+      inset 0 1.5px 0 rgba(255,255,255,0.78),
+      0 4px 0 #8bd4a1,
+      0 0 0 3.5px rgba(35,157,72,0.34);
   }
 
   .m-actions .btn-pri.btn-3d-green {
@@ -848,10 +906,13 @@ const styles = `
   /* Reduced motion and high contrast: drop the movement and the gradients. */
   @media (prefers-reduced-motion: reduce) {
     .btn-take, .m-actions .btn-sec.btn-3d, .m-actions .btn-pri.btn-3d-green { transition: none; }
+    .m-actions .btn-sec.btn-3d:active, .m-actions .btn-sec.btn-3d.copied:active { transform: none; }
   }
   @media (prefers-contrast: more) {
     .btn-take { background: var(--blue-dark); text-shadow: none; }
     .btn-take::before, .m-actions .btn-pri.btn-3d-green::before { display: none; }
+    .m-actions .btn-sec.btn-3d { background-image: none; box-shadow: inset 0 0 0 2px var(--text-2); }
+    .m-actions .btn-sec.btn-3d.copied { background-color: #d6f5df; background-image: none; color: #0f4f24; box-shadow: inset 0 0 0 2px #0f4f24; }
     .m-actions .btn-pri.btn-3d-green:not(:disabled) { background: var(--green-dark); text-shadow: none; }
   }
 
@@ -1230,23 +1291,60 @@ const styles = `
   .reveal-btn.btn-sec:active { background: var(--track-press); color: var(--text); }
   .reveal-btn.btn-pri { box-shadow: 0 4px 14px rgba(52,199,89,0.34); }
 
-  .btn-copy { flex: 1; transition: background 0.12s, color 0.12s, transform 0.12s; }
-  /* Defined after .reveal-btn.btn-sec so the confirmed state still wins on the
-     reveal screen. Equal specificity, so source order is what decides it. */
-  .btn-copy.copied {
-    background: var(--green-light); color: var(--green-dark);
-    border-color: var(--green-mid);
-    /* One-shot confirmation pulse when the state flips to copied. Runs once (no
-       infinite/alternate) so it reads as an acknowledgment, not a persistent state,
-       and does not replay while "copied" stays true for its 1.5s window. */
-    animation: copyPulse 0.32s var(--ease-spring);
+  .btn-copy {
+    flex: 1;
+    display: inline-grid; place-items: center;
+    font-weight: 600; line-height: 1.15; letter-spacing: -0.015em;
+  }
+  /* Both states occupy the same grid cell so width never shifts and state swaps
+     remain smooth and interruptible via CSS transitions (no keyframe bounce). */
+  .btn-copy-layer {
+    grid-area: 1 / 1;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    white-space: nowrap;
+    transition:
+      opacity 180ms var(--ease-ui),
+      transform 200ms var(--ease-ui),
+      filter 180ms var(--ease-ui);
+  }
+  .btn-copy-layer.is-hidden {
+    opacity: 0;
+    transform: scale(0.93);
+    filter: blur(2px);
+    pointer-events: none;
+    transition-duration: 130ms;
+  }
+  .btn-copy-ico {
+    width: 15.5px; height: 15.5px; flex-shrink: 0; display: block; opacity: 0.76;
+  }
+  .btn-copy-badge {
+    width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #239d48;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), 0 1px 2px rgba(22,101,48,0.24);
+  }
+  .btn-copy-badge svg { width: 11px; height: 11px; display: block; }
+  .btn-copy-check {
+    stroke-dasharray: 18;
+    stroke-dashoffset: 18;
+    transition: stroke-dashoffset 220ms var(--ease-ui) 40ms;
+  }
+  .btn-copy.copied .btn-copy-check { stroke-dashoffset: 0; }
+  .btn-copy:not(.copied) .btn-copy-check { transition-delay: 0ms; transition-duration: 110ms; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn-copy-layer { transition: opacity 150ms ease; }
+    .btn-copy-layer.is-hidden { transform: none; filter: none; }
+    .btn-copy-check { transition: none; stroke-dashoffset: 0; }
   }
   @keyframes copyPulse {
     0%   { transform: scale(1); }
     45%  { transform: scale(1.045); }
     100% { transform: scale(1); }
   }
-  .btn-copy.copied:active { transform: scale(0.97); background: var(--green-mid); }
 
   /* Narrow phones. This has to live here rather than in the SMALL PHONES block near the
      top of the sheet: a media query adds no specificity, so an override placed before
@@ -1257,6 +1355,10 @@ const styles = `
     .reveal-modal { border-radius: 26px; padding: 26px 20px; }
     .reveal-code { font-size: 27px; padding: 19px 14px; letter-spacing: 0.5px; }
     .reveal-btn { padding: 15px 10px; font-size: 15px; }
+    .btn-copy-layer { gap: 5px; }
+    .btn-copy-ico { width: 14px; height: 14px; }
+    .btn-copy-badge { width: 16px; height: 16px; }
+    .btn-copy-badge svg { width: 10px; height: 10px; }
   }
 
   /* ─── HIT AREAS ─── */
@@ -2640,10 +2742,28 @@ export default function App() {
                 <div className="reveal-sub">Assigned to <strong>{revealedCode.name}</strong>.</div>
                 <div className="m-actions">
                   <button
+                    type="button"
                     className={`btn-sec btn-3d reveal-btn btn-copy${copied ? " copied" : ""}`}
                     onClick={() => copyRevealedCode(revealedCode.code)}
                   >
-                    {copied ? "Copied ✓" : "Copy Code"}
+                    <span className={`btn-copy-layer${copied ? " is-hidden" : ""}`} aria-hidden={copied}>
+                      <svg className="btn-copy-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="5.5" y="5.5" width="8" height="8" rx="1.8" />
+                        <path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" />
+                      </svg>
+                      Copy Code
+                    </span>
+                    <span className={`btn-copy-layer${copied ? "" : " is-hidden"}`} aria-hidden={!copied}>
+                      <span className="btn-copy-badge" aria-hidden="true">
+                        <svg viewBox="0 0 12 12" fill="none" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                          <path className="btn-copy-check" d="M2.2 6.3L4.8 8.9L9.8 3.5" />
+                        </svg>
+                      </span>
+                      Copied
+                    </span>
+                    <span className="sr-only" role="status" aria-live="polite">
+                      {copied ? "Code copied to clipboard" : ""}
+                    </span>
                   </button>
                   <button className="btn-pri btn-3d-green reveal-btn"
                     onClick={() => { setTakeModal(null); setRevealedCode(null); setCopied(false); }}>
