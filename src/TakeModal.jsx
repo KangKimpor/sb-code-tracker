@@ -7,7 +7,6 @@ const TakeModal = memo(function TakeModal({
   revealedCode,
   takeError,
   takeNotice,
-  isClaiming,
   canClaimTarget,
   onClaim,
   onSwitchNext,
@@ -47,17 +46,12 @@ const TakeModal = memo(function TakeModal({
 
   const trimmed = staffName.trim();
   const submitClaim = () => {
-    if (!trimmed || isClaiming || !canClaimTarget || !takeModal) return;
+    if (!trimmed || !canClaimTarget || !takeModal) return;
     onClaim(takeModal.id, trimmed);
   };
 
-  const handleOverlayClose = () => {
-    if (isClaiming) return;
-    onClose();
-  };
-
   return (
-    <div className="overlay" onClick={handleOverlayClose}>
+    <div className="overlay" onClick={onClose}>
       <div className={`modal${revealedCode ? " reveal-modal" : ""}`} onClick={e => e.stopPropagation()}>
         {revealedCode ? (
           <div className="reveal-screen">
@@ -109,7 +103,6 @@ const TakeModal = memo(function TakeModal({
               maxLength={60}
               placeholder="e.g. Kimtong, Sothea, Hongsrun…"
               value={staffName}
-              disabled={isClaiming}
               onChange={e => setStaffName(e.target.value)}
               onKeyDown={e => e.key === "Enter" && submitClaim()}
               autoFocus={!initialStaffName}
@@ -121,7 +114,7 @@ const TakeModal = memo(function TakeModal({
               <div className="take-error" role="alert">{takeError}</div>
             )}
             <div className="m-actions">
-              <button className="btn-sec btn-3d" disabled={isClaiming} onClick={onClose}>Cancel</button>
+              <button className="btn-sec btn-3d" onClick={onClose}>Cancel</button>
               {!canClaimTarget && onSwitchNext ? (
                 <button className="btn-pri btn-3d-green" onClick={onSwitchNext}>
                   Use Next Code
@@ -129,15 +122,10 @@ const TakeModal = memo(function TakeModal({
               ) : (
                 <button
                   className="btn-pri btn-3d-green"
-                  disabled={!trimmed || isClaiming || !canClaimTarget}
+                  disabled={!trimmed || !canClaimTarget}
                   onClick={submitClaim}
                 >
-                  {isClaiming ? (
-                    <span className="btn-claim-inner">
-                      <span className="btn-claim-spin" aria-hidden="true"></span>
-                      Claiming…
-                    </span>
-                  ) : "Claim"}
+                  Claim
                 </button>
               )}
             </div>

@@ -27,7 +27,6 @@ import {
 } from "./formatters.js";
 import {
   codesFromSnapshot,
-  findNextAvailableCode,
   reconcileTakeTarget,
   isContestedClaimError,
   isCacheOnlySnapshot,
@@ -78,7 +77,6 @@ export default function App() {
   const [connError, setConnError] = useState(false);
   const [codesSubscription, setCodesSubscription] = useState(0);
   const [isStale, setIsStale] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
   const [filter, setFilter] = useState("available");
   const [isAdmin, setIsAdmin] = useState(false);
   const [optimistic, setOptimistic] = useState({});
@@ -92,7 +90,6 @@ export default function App() {
   const [takeInitName, setTakeInitName] = useState("");
   const [takeError, setTakeError] = useState("");
   const [takeNotice, setTakeNotice] = useState("");
-  const [claimingId, setClaimingId] = useState(null);
   const [revealedCode, setRevealedCode] = useState(null);
 
   const [releaseConfirm, setReleaseConfirm] = useState(null);
@@ -129,7 +126,7 @@ export default function App() {
     };
   }, []);
 
-  const refreshBlocked = requestBusy || Boolean(claimingId) || Object.keys(optimistic).length > 0;
+  const refreshBlocked = requestBusy || Object.keys(optimistic).length > 0;
   const refreshBlockedRef = useRef(refreshBlocked);
   refreshBlockedRef.current = refreshBlocked;
 
@@ -150,12 +147,10 @@ export default function App() {
     const { reviveListener = false, timeoutMs = 8000 } = options;
     if (!navigator.onLine) {
       setIsStale(true);
-      setIsSyncing(false);
       return Promise.reject(new Error("offline"));
     }
     if (inFlightSyncRef.current) return inFlightSyncRef.current;
 
-    setIsSyncing(true);
     let timer = null;
     const timeout = new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Error("Sync timed out")), timeoutMs);
@@ -182,7 +177,6 @@ export default function App() {
       .finally(() => {
         clearTimeout(timer);
         inFlightSyncRef.current = null;
-        if (mountedRef.current) setIsSyncing(false);
       });
 
     inFlightSyncRef.current = run;
@@ -204,7 +198,6 @@ export default function App() {
       setIsStale(Boolean(snap.metadata.fromCache && !navigator.onLine));
 
       if (cacheOnly && navigator.onLine) {
-        setIsSyncing(true);
         // If the real-time stream is slow to deliver a server ack on cold open,
         // force a server fetch so stale IndexedDB cache is replaced immediately.
         if (!coldFallbackTimerRef.current) {
@@ -217,7 +210,6 @@ export default function App() {
         }
       } else if (!snap.metadata.fromCache) {
         lastServerSyncRef.current = Date.now();
-        setIsSyncing(false);
         if (coldFallbackTimerRef.current) {
           clearTimeout(coldFallbackTimerRef.current);
           coldFallbackTimerRef.current = null;
@@ -228,7 +220,6 @@ export default function App() {
       codesListening.current = false;
       setLoading(false);
       setConnError(true);
-      setIsSyncing(false);
     });
     return () => {
       codesListening.current = false;
@@ -258,7 +249,6 @@ export default function App() {
     };
     const onOffline = () => {
       setIsStale(true);
-      setIsSyncing(false);
     };
     const onPageShow = (event) => {
       if (event.persisted) {
@@ -447,14 +437,14 @@ export default function App() {
   // If someone else claims the currently open code before this user taps Claim,
   // auto-switch staff to the next available code (or warn if none left) immediately.
   const takeStatus = useMemo(() => {
-    if (!takeModal || revealedCode || claimingId) {
+    if (!takeModal || revealedCode) {
       return { status: "ok", target: takeModal, notice: "", next: null };
     }
     return reconcileTakeTarget(takeModal, codes, nowMonth, isAdmin);
-  }, [takeModal, revealedCode, claimingId, codes, nowMonth, isAdmin]);
+  }, [takeModal, revealedCode, codes, nowMonth, isAdmin]);
 
   useEffect(() => {
-    if (!takeModal || revealedCode || claimingId) return;
+    if (!takeModal || revealedCode) return;
     if (takeStatus.status === "switched" && takeStatus.target) {
       setTakeModal(takeStatus.target);
       setTakeNotice(takeStatus.notice);
@@ -462,16 +452,15 @@ export default function App() {
     } else if (takeStatus.status === "taken" || takeStatus.status === "empty") {
       setTakeNotice(takeStatus.notice);
     }
-  }, [takeModal, revealedCode, claimingId, takeStatus]);
+  }, [takeModal, revealedCode, takeStatus]);
 
   // Escape closes whichever lightweight modal is open (CodeManager handles its own Escape)
   const closeTakeModal = useCallback(() => {
-    if (claimingId) return;
     setTakeModal(null);
     setRevealedCode(null);
     setTakeError("");
     setTakeNotice("");
-  }, [claimingId]);
+  }, []);
 
   useEffect(() => {
     if (codeManager && isAdmin) return;
@@ -517,8 +506,8 @@ export default function App() {
     setTakeError("");
   }, [takeStatus.next]);
 
-  // Server-confirmed claim: never reveal a code until Firestore confirms this user won it,
-  // eliminating duplicate code reveals and accidental code reuse during concurrent claims.
+  // Instant claim: reveal immediately when the write is queued while confirming in the
+  // background; if a concurrent claim wins on the server, revert, sync fresh codes, and notify.
   const takeCode = useCallback(async (id, name) => {
     if (pendingClaims.current.has(id)) return;
     if (!navigator.onLine) {
@@ -526,47 +515,41 @@ export default function App() {
       return;
     }
     pendingClaims.current.add(id);
-    setClaimingId(id);
     setTakeError("");
     setTakeNotice("");
     const deviceId = getDeviceId();
+    let queued = false;
 
     try {
       const row = codesLatestRef.current.find(c => c.id === id);
-      const claimedCode = await claimCode(db, row, name, deviceId, nowMonth, () => {
+      const claimedCode = await claimCode(db, row, name, deviceId, nowMonth, code => {
+        queued = true;
         setOptimistic(prev => ({
           ...prev,
           [id]: { status: STATUS.TAKEN, takenBy: name, takenAt: Date.now(), takenDevice: deviceId },
         }));
+        writeLocal(LS_STAFF_NAME, JSON.stringify({ deviceId, name }));
+        setRevealedCode({ id, code, name });
       });
-      writeLocal(LS_STAFF_NAME, JSON.stringify({ deviceId, name }));
-      setRevealedCode({ id, code: claimedCode, name });
       log("take", name + " took " + claimedCode);
     } catch (err) {
       console.error("Code claim failed:", err);
-      if (isContestedClaimError(err)) {
-        let fresh = codesLatestRef.current;
-        try {
-          fresh = await syncFromServer();
-        } catch {
-          // Fall back to latest snapshot in memory
-        }
-        const next = findNextAvailableCode(fresh, nowMonth, id);
-        if (!isAdmin && next) {
-          setTakeModal({ id: next.id, code: next.code });
-          setTakeNotice("That code was just claimed by someone else. Ready with the next available code — tap Claim.");
-          setTakeError("");
-        } else if (next) {
-          setTakeError("This code was just claimed by someone else.");
-        } else {
-          setTakeError("All codes for this month have just been claimed.");
-        }
+      const contested = isContestedClaimError(err);
+      const message = contested
+        ? "This code is no longer available. Please choose another."
+        : "Could not save this claim. Please try again.";
+      if (contested) {
+        syncFromServer().catch(() => {});
+      }
+      if (queued) {
+        setRevealedCode(current => (current?.id === id ? null : current));
+        setTakeModal(current => (current?.id === id ? null : current));
+        alert(message);
       } else {
-        setTakeError("Could not save this claim. Please try again.");
+        setTakeError(message);
       }
     } finally {
       pendingClaims.current.delete(id);
-      setClaimingId(current => (current === id ? null : current));
       setOptimistic(prev => {
         if (!prev[id]) return prev;
         const next = { ...prev };
@@ -574,7 +557,7 @@ export default function App() {
         return next;
       });
     }
-  }, [nowMonth, isAdmin, syncFromServer]);
+  }, [nowMonth, syncFromServer]);
 
   const requestSent = Boolean(lastRequest)
     && lastRequest.monthKey === nowMonth
@@ -723,14 +706,6 @@ export default function App() {
     return { icon: "🔍", title: "No results", sub: "Try changing your filter" };
   }, [unavailable, liveCodes.length, stagedDrops, staleCodes.length, isAdmin, nowMonth, filter]);
 
-  const liveChipState = connError || isStale ? "offline" : isSyncing || loading ? "syncing" : "live";
-  const liveChipLabel = connError ? "Reconnect" : isStale ? "Offline" : isSyncing || loading ? "Syncing…" : "Live";
-
-  const handleManualSync = useCallback(() => {
-    if (isSyncing) return;
-    syncFromServer({ reviveListener: connError || !codesListening.current }).catch(() => {});
-  }, [isSyncing, connError, syncFromServer]);
-
   const closeCodeManager = useCallback(() => setCodeManager(false), []);
 
   const canClaimTarget = takeStatus.status === "ok" || takeStatus.status === "switched";
@@ -760,19 +735,6 @@ export default function App() {
           >
             <img src="/singbuild-logo.png" alt="Singbuild" width="682" height="185" className="logo-img" draggable="false" />
           </button>
-          <div className="topbar-right">
-            <button
-              type="button"
-              className={`live-chip ${liveChipState}`}
-              onClick={handleManualSync}
-              disabled={isSyncing}
-              title="Tap to refresh latest available codes"
-              aria-label={`Sync status: ${liveChipLabel}. Tap to refresh.`}
-            >
-              <span className="live-dot" aria-hidden="true"></span>
-              {liveChipLabel}
-            </button>
-          </div>
           <div className="brand-meta">
             {isAdmin && (
               <span className="pill admin">Admin</span>
@@ -943,7 +905,6 @@ export default function App() {
           revealedCode={revealedCode}
           takeError={takeError}
           takeNotice={takeNotice}
-          isClaiming={Boolean(claimingId)}
           canClaimTarget={canClaimTarget}
           onClaim={takeCode}
           onSwitchNext={takeStatus.status === "taken" && takeStatus.next ? handleSwitchToNext : null}

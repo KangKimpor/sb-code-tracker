@@ -153,7 +153,7 @@ input, textarea, select {
 
 /* ─── HEADER ─── */
 .topbar {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
   padding: 22px 4px 20px;
 }
 
@@ -168,39 +168,6 @@ input, textarea, select {
 .logo-wrap:active { transform: scale(0.97); background: var(--track-press); border-radius: 12px; }
 
 .logo-img { width: 100%; height: auto; object-fit: contain; display: block; }
-
-.topbar-right {
-  display: flex; align-items: center; gap: 6px; margin-left: auto;
-}
-
-.live-chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 999px; padding: 5px 11px;
-  font-family: var(--font); font-size: 12px; font-weight: 600;
-  color: var(--text-3); cursor: pointer;
-  box-shadow: var(--sh-sm);
-  transition: background-color 0.12s, border-color 0.12s, color 0.12s, transform 0.12s;
-  white-space: nowrap;
-}
-@media (hover: hover) { .live-chip:hover:not(:disabled) { color: var(--text); border-color: var(--border-mid); } }
-.live-chip:active:not(:disabled) { transform: scale(0.96); background: var(--surface-press); }
-.live-chip:disabled { cursor: default; }
-.live-dot {
-  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
-  background: var(--green-strong);
-}
-.live-chip.syncing .live-dot {
-  background: var(--blue-dark);
-  animation: livePulse 1s ease-in-out infinite;
-}
-.live-chip.offline .live-dot {
-  background: var(--red-dark);
-}
-@keyframes livePulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(0.85); }
-}
 
 .brand-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; width: 100%; }
 .brand-meta:empty { display: none; }
@@ -509,8 +476,7 @@ input, textarea, select {
     padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px))
              calc(36px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
   }
-  .topbar { gap: 10px 11px; padding: 18px 2px 16px; }
-  .logo-wrap { width: 156px; }
+  .topbar { gap: 11px; padding: 18px 2px 16px; }
   .hero-sub { font-size: 14px; }
   .seg { font-size: 13.5px; padding: 8px 4px; }
   .t-row { padding: 14px 15px; gap: 10px; }
@@ -804,22 +770,12 @@ input, textarea, select {
   text-shadow: none; box-shadow: 0 4px 0 #d1d1d8; cursor: not-allowed;
 }
 .m-actions .btn-pri.btn-3d-green:disabled::before { display: none; }
-.btn-claim-inner {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-}
-.btn-claim-spin {
-  width: 14px; height: 14px; border-radius: 50%;
-  border: 2px solid rgba(142,142,147,0.35);
-  border-top-color: var(--text-3);
-  animation: spin 0.65s linear infinite;
-  flex-shrink: 0;
-}
 
 /* Reduced motion and high contrast: drop the movement and the gradients. */
 @media (prefers-reduced-motion: reduce) {
   .btn-take, .m-actions .btn-sec.btn-3d, .m-actions .btn-pri.btn-3d-green { transition: none; }
   .m-actions .btn-sec.btn-3d:active, .m-actions .btn-sec.btn-3d.copied:active { transform: none; }
-  .live-chip.syncing .live-dot, .t-body-inner, .hero-num, .modal, .overlay { animation: none; }
+  .t-body-inner, .hero-num, .modal, .overlay { animation: none; }
 }
 @media (prefers-contrast: more) {
   .btn-take { background: var(--blue-dark); text-shadow: none; }
@@ -1225,7 +1181,6 @@ input, textarea, select {
 
 /* ─── HIT AREAS ─── */
 .logo-wrap,
-.live-chip,
 .btn-topup,
 .admin-alert-btn,
 .seg,
@@ -1248,7 +1203,6 @@ input, textarea, select {
 .btn-clear-logs,
 .cl-item { position: relative; }
 .logo-wrap::after,
-.live-chip::after,
 .btn-topup::after,
 .admin-alert-btn::after,
 .seg::after,
