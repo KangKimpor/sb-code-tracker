@@ -10,19 +10,34 @@ for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
 }
 
 // Keep the modal overlay inside the part of the screen the on-screen keyboard leaves
-// visible. iOS does not resize the layout viewport for the keyboard, so 100dvh alone
-// would leave a centred modal half hidden. The overlay reads these two variables.
-const syncVisualViewport = () => {
+// visible. Coalesce updates with rAF and skip unchanged writes so normal scrolling
+// never thrashes root CSS custom properties on mobile browsers.
+let lastVvH = null
+let lastVvTop = null
+let vvFrame = null
+const applyVisualViewport = () => {
+  vvFrame = null
   const vv = window.visualViewport
+  const h = Math.round(vv ? vv.height : window.innerHeight)
+  const top = Math.round(vv ? vv.offsetTop : 0)
   const root = document.documentElement.style
-  root.setProperty('--vv-h', (vv ? vv.height : window.innerHeight) + 'px')
-  root.setProperty('--vv-top', (vv ? vv.offsetTop : 0) + 'px')
+  if (h !== lastVvH) {
+    lastVvH = h
+    root.setProperty('--vv-h', h + 'px')
+  }
+  if (top !== lastVvTop) {
+    lastVvTop = top
+    root.setProperty('--vv-top', top + 'px')
+  }
 }
-syncVisualViewport()
-window.addEventListener('resize', syncVisualViewport)
+const scheduleVisualViewport = () => {
+  if (vvFrame === null) vvFrame = requestAnimationFrame(applyVisualViewport)
+}
+applyVisualViewport()
+window.addEventListener('resize', scheduleVisualViewport, { passive: true })
 if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', syncVisualViewport)
-  window.visualViewport.addEventListener('scroll', syncVisualViewport)
+  window.visualViewport.addEventListener('resize', scheduleVisualViewport, { passive: true })
+  window.visualViewport.addEventListener('scroll', scheduleVisualViewport, { passive: true })
 }
 
 // Telegram webview: fill the sheet and stop swipe-down from closing it. Every call is
